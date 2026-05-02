@@ -1,0 +1,182 @@
+-- [[ ControlR0om By : Skydectoyer ]] --
+-- [[ Auto-Spin Vehicle | Bring Parts | High Power Fling ]] --
+
+local Player = game:GetService("Players").LocalPlayer
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+-- Bersihkan UI lama
+if Player.PlayerGui:FindFirstChild("ControlRoom_Skydectoyer") then
+    Player.PlayerGui.ControlRoom_Skydectoyer:Destroy()
+end
+
+-- [[ UI UTAMA ]] --
+local L_1 = Instance.new("ScreenGui", Player.PlayerGui)
+L_1.Name = "ControlRoom_Skydectoyer"
+L_1.ResetOnSpawn = false
+
+local Main = Instance.new("Frame", L_1)
+Main.Size = UDim2.new(0, 260, 0, 190) -- Ukuran ditambah sedikit untuk tombol Reset
+Main.Position = UDim2.new(0.5, -130, 0.5, -95)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Main.Active = true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+
+-- [[ FITUR GESER (DRAGGABLE) ]] --
+local dragging, dragInput, dragStart, startPos
+local function update(input)
+    local delta = input.Position - dragStart
+    Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+Main.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+
+Main.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then update(input) end
+end)
+
+-- TOMBOL TARGET (Ungu)
+local TargetAll = false
+local AllBtn = Instance.new("TextButton", Main)
+AllBtn.Size = UDim2.new(0, 110, 0, 22)
+AllBtn.Position = UDim2.new(0, 0, -0.12, 0)
+AllBtn.BackgroundColor3 = Color3.fromRGB(130, 0, 255) 
+AllBtn.Text = "Target: Single"
+AllBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AllBtn.Font = Enum.Font.GothamBold
+AllBtn.TextSize = 10
+Instance.new("UICorner", AllBtn).CornerRadius = UDim.new(0, 5)
+
+-- Header (Merah)
+local Header = Instance.new("TextLabel", Main)
+Header.Size = UDim2.new(1, 0, 0, 40)
+Header.Text = "ControlR0om By : Skydectoyer"
+Header.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+Header.TextColor3 = Color3.fromRGB(255, 255, 255)
+Header.Font = Enum.Font.GothamBold
+Header.TextSize = 12
+Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 10)
+
+-- Input (Hijau)
+local Input = Instance.new("TextBox", Main)
+Input.Size = UDim2.new(0.9, 0, 0, 40)
+Input.Position = UDim2.new(0.05, 0, 0.25, 0)
+Input.BackgroundColor3 = Color3.fromRGB(0, 60, 0)
+Input.PlaceholderText = "Target Name..."
+Input.Text = ""
+Input.TextColor3 = Color3.fromRGB(255, 255, 255)
+Input.Font = Enum.Font.Gotham
+Input.TextSize = 14
+Instance.new("UICorner", Input).CornerRadius = UDim.new(0, 5)
+
+-- Tombol Kill/Active (Biru)
+local active = false
+local KillBtn = Instance.new("TextButton", Main)
+KillBtn.Size = UDim2.new(0.9, 0, 0, 35)
+KillBtn.Position = UDim2.new(0.05, 0, 0.5, 0)
+KillBtn.BackgroundColor3 = Color3.fromRGB(0, 80, 180)
+KillBtn.Text = "Kill | Off"
+KillBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+KillBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", KillBtn).CornerRadius = UDim.new(0, 5)
+
+-- Tombol Reset System (Abu-abu)
+local ResetBtn = Instance.new("TextButton", Main)
+ResetBtn.Size = UDim2.new(0.9, 0, 0, 35)
+ResetBtn.Position = UDim2.new(0.05, 0, 0.75, 0)
+ResetBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+ResetBtn.Text = "RESET (Normal Mode)"
+ResetBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ResetBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", ResetBtn).CornerRadius = UDim.new(0, 5)
+
+-- [[ LOGIC ]] --
+AllBtn.MouseButton1Click:Connect(function()
+    TargetAll = not TargetAll
+    AllBtn.Text = TargetAll and "Target: EVERYONE" or "Target: Single"
+end)
+
+KillBtn.MouseButton1Click:Connect(function()
+    active = not active
+    KillBtn.Text = active and "Kill | ACTIVE" or "Kill | Off"
+end)
+
+ResetBtn.MouseButton1Click:Connect(function()
+    active = false
+    KillBtn.Text = "Kill | Off"
+    if Player.Character and Player.Character:FindFirstChild("Humanoid") then
+        Player.Character.Humanoid.WalkSpeed = 16
+    end
+    print("System Reset by Skydectoyer")
+end)
+
+Input.FocusLost:Connect(function()
+    local input = Input.Text:lower()
+    if input ~= "" and not TargetAll then
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= Player and (v.Name:lower():sub(1, #input) == input or v.DisplayName:lower():sub(1, #input) == input) then
+                Input.Text = v.Name
+                break
+            end
+        end
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    if not active then return end
+    
+    local char = Player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local vehicle = hum and hum.SeatPart
+    local tName = Input.Text:lower()
+
+    for _, target in pairs(Players:GetPlayers()) do
+        if target ~= Player and (TargetAll or target.Name:lower() == tName) then
+            local targetChar = target.Character
+            if targetChar and targetChar:FindFirstChild("HumanoidRootPart") then
+                local root = targetChar.HumanoidRootPart
+                
+                -- Auto-Spin
+                if vehicle and vehicle.Parent then
+                    for _, p in pairs(vehicle.Parent:GetDescendants()) do
+                        if p:IsA("BasePart") then
+                            p.CFrame = root.CFrame * CFrame.Angles(0, math.rad(tick() * 1000 % 360), 0) 
+                            p.AssemblyAngularVelocity = Vector3.new(0, 99999, 0) 
+                            p.AssemblyLinearVelocity = (root.Position - p.Position).Unit * 500
+                        end
+                    end
+                end
+
+                -- Bring Parts
+                local count = 0
+                for _, part in pairs(workspace:GetDescendants()) do
+                    if count >= 15 then break end
+                    if part:IsA("BasePart") and not part.Anchored and not part:IsDescendantOf(char) then
+                        if not (vehicle and part:IsDescendantOf(vehicle.Parent)) then
+                            part.CFrame = root.CFrame
+                            part.AssemblyLinearVelocity = Vector3.new(0, -3000, 0)
+                            count = count + 1
+                        end
+                    end
+                end
+            end
+            if not TargetAll then break end
+        end
+    end
+end)
